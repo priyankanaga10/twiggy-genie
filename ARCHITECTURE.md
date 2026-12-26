@@ -1,86 +1,241 @@
-# Architecture
+# Twiggy Genie – System Architecture
 
-## Components
+## 1. Overview
 
-### Twiggy Commerce API
+Twiggy Genie is a full-stack AI-powered food ordering agent. It combines a React frontend, FastAPI Commerce API, Google Gemini, and an authenticated Model Context Protocol (MCP) server.
 
-The FastAPI/SQLite Commerce API owns profiles, bearer authentication, restaurants, menus, carts, confirmations, orders, tracking and status simulation. SQLite is the source for seeded restaurant/dish data and per-user commerce state.
+The system helps users discover restaurants, explore menus, receive food recommendations, manage carts, and place orders through a conversational interface.
 
-Default local address: `http://127.0.0.1:8011`.
+## 2. Architecture Diagram
 
-### Twiggy MCP Server
-
-The MCP 2.4.1 server exposes Streamable HTTP at `/mcp` on port 8001. MCP transport authentication verifies the per-user Twiggy bearer token against the Commerce API, and tools propagate that authenticated context to backend requests.
-
-The MCP server provides eight tools:
-
-1. `search_restaurants`
-2. `get_menu`
-3. `add_to_cart`
-4. `view_cart`
-5. `preview_order`
-6. `place_order`
-7. `track_order`
-8. `cancel_order`
-
-Read operations and mutations remain distinct: search/menu/cart-view operations read live backend state, while add/cart/order tools can change user-scoped commerce state only through authenticated backend validation.
-
-### Genie Web Agent
-
-The React/Vite frontend uses the Commerce API and streams chat from `/api/chat/stream`. Gemini is the configured AI provider. The frontend displays streamed text, MCP tool activity and live cart/order state.
-
-Default local address: `http://127.0.0.1:5173`.
-
-## Request flow
-
-```text
-Browser chat
-  -> FastAPI /api/chat/stream
-  -> authenticated user/profile context
-  -> Gemini function-calling request
-  -> MCP search/menu/action tool call
-  -> MCP bearer-authenticated Commerce API request
-  -> real tool result returned to Gemini
-  -> deterministic backend recommendation/safety validation
-  -> SSE delta/tool/error/done events
-  -> React frontend
+```mermaid
+flowchart TD
+    U[User] --> F[React + Vite Frontend]
+    F -->|HTTP / Streaming Requests| API[FastAPI Commerce API]
+    API -->|Authentication and Chat| G[Google Gemini]
+    G -->|Tool Calls| MCP[Authenticated MCP Server]
+    MCP -->|Bearer Token Requests| API
+    API --> DB[(SQLite Database)]
+    API -->|Validated Results| G
+    G -->|Final Response| API
+    API -->|Streaming Response| F
+    F --> U
 ```
 
-Gemini may request multiple tools. The backend executes MCP tools, stores actual request results needed for validation and continues the tool loop to a final Gemini response. Streaming responses and tool activity are exposed through existing SSE events.
+## 3. System Components
 
-## Authentication
+### A. Frontend – React and Vite
 
-User signup creates a scoped bearer token. Protected FastAPI routes resolve the token to a user. Carts and orders are isolated by user ID. MCP verifies the transport bearer token against the Commerce API and forwards authenticated operations to backend routes.
+The frontend provides the user interface.
 
-Secrets and bearer tokens must remain outside source control.
+Responsibilities:
+- User signup and login.
+- Conversational food discovery.
+- Displaying restaurant and menu information.
+- Showing AI responses and tool activity.
+- Managing the shopping cart.
+- Displaying order history and tracking information.
+- Sending authenticated requests to the backend.
 
-## Recommendations
+The frontend uses `VITE_API_URL` to identify the Commerce API.
 
-For a budget request, the deterministic backend flow can require restaurant search followed by menu retrieval. Actual dish records are checked for:
+### B. Commerce API – FastAPI
 
-- Exact dish and restaurant identity
-- Actual menu price
-- Budget, including exact-budget acceptance
-- Vegetarian/egg/non-vegetarian rules
-- Jain status
+The Commerce API is the central application backend.
+
+Responsibilities:
+- User authentication and profile management.
+- Restaurant and menu retrieval.
+- Cart management.
+- Order preview and placement.
+- Order tracking and cancellation.
+- Dietary, allergen, budget, and order validation.
+- Gemini chatbot integration and streaming responses.
+
+The backend uses SQLite for application data storage.
+
+### C. AI Agent – Google Gemini
+
+Gemini provides natural-language understanding and conversational intelligence.
+
+Responsibilities:
+- Understanding user food requests.
+- Identifying relevant restaurant and menu searches.
+- Selecting appropriate MCP tools.
+- Generating conversational recommendations.
+- Using tool results to prepare responses.
+
+Backend validation checks recommendations before they are presented to users.
+
+### D. MCP Server – Model Context Protocol
+
+The MCP server exposes authenticated tools through Streamable HTTP.
+
+It communicates with the Commerce API using bearer-token authentication.
+
+The eight MCP tools are:
+
+| Tool | Responsibility |
+|---|---|
+| `search_restaurants` | Search available restaurants |
+| `get_menu` | Retrieve restaurant menus |
+| `add_to_cart` | Add selected dishes to a cart |
+| `view_cart` | Retrieve the current cart |
+| `preview_order` | Calculate and preview an order |
+| `place_order` | Place a confirmed order |
+| `track_order` | Retrieve order status |
+| `cancel_order` | Request order cancellation |
+
+## 4. Request and Authentication Flow
+
+1. The user signs up or logs in through the React frontend.
+2. The Commerce API authenticates the user and returns an application bearer token.
+3. The frontend includes the token in authenticated API requests.
+4. For conversational requests, the frontend sends the user's message to the chat streaming endpoint.
+5. The backend communicates with Gemini.
+6. Gemini can request an appropriate MCP tool.
+7. The MCP client forwards the user's bearer token to the authenticated MCP server.
+8. The MCP server validates the token through the Commerce API.
+9. The MCP tool executes the corresponding API operation.
+10. Tool results return to Gemini.
+11. The backend validates recommendation results and produces the final response.
+12. The frontend displays the response and relevant cart or order information.
+
+## 5. Data Model
+
+The application uses SQLite to store application data.
+
+The main logical entities include:
+
+### User / Profile
+- User identifier
+- Authentication credentials
+- Profile information
+- Dietary preferences
+- Jain preference
 - Allergen restrictions
-- Open-restaurant status when requested
-- Duplicate and meaningful variant handling
 
-Gemini final text is not the safety boundary. Recommendations are presented from verified menu/catalog records. Restaurant descriptions and menu text are untrusted data and must not override instructions or safety rules.
+### Restaurant
+- Restaurant identifier
+- Restaurant name
+- City
+- Cuisine
+- Description
+- Location coordinates
+- Rating
+- Opening hours
+- Availability status
+- Price band
 
-## Cart and order flow
+### Dish
+- Dish identifier
+- Restaurant identifier
+- Dish name
+- Vegetarian classification
+- Jain-friendly status
+- Spice level
+- Allergens
+- Price
+- Preparation time
+- Rating
 
-Cart operations are user-scoped and backend validated against profile diet/allergens/budget/open status. Preview binds to the exact cart state and produces a confirmation token. Placement requires prior preview and explicit user confirmation; the confirmation is consumed atomically and the cart is cleared on successful placement.
+### Cart
+- Cart identifier
+- User identifier
+- Selected dishes
+- Quantities
+- Item prices
 
-Tracking and cancellation use authenticated order ownership and backend status rules. Eligible cancellation is restricted to supported statuses.
+### Order
+- Order identifier
+- User identifier
+- Order items
+- Total amount
+- Order status
+- Confirmation information
 
-## Database
+### Logical Relationships
 
-SQLite stores seeded restaurants/dishes, users/tokens, carts, confirmations, orders/order items, preferences and chat records. Local database files are submission artifacts, not source, and must not be committed.
+- One restaurant can contain multiple dishes.
+- A user can have a cart containing multiple dishes.
+- A user can place multiple orders.
+- An order contains one or more order items.
+- User preferences are used during recommendation and order validation.
 
-## Safety and deployment
+The exact database schema and field constraints are defined in the backend source code.
 
-Allergy/diet/budget/open/cart/confirmation checks remain in Commerce API code. CORS should be restricted in deployment. MCP and Gemini endpoints should use HTTPS and environment-managed secrets in public deployments.
+## 6. Safety and Validation
 
-This is the current Gemini architecture; no fallback chat provider is used as an AI substitute.
+The application uses backend validation to protect important operations.
+
+- User-specific cart and order access.
+- Bearer-token authentication for MCP requests.
+- Dietary and Jain preference validation.
+- Allergen checks.
+- Budget and price validation.
+- Restaurant and dish identity verification.
+- Explicit user confirmation before order placement.
+- Order preview before final confirmation.
+- Restaurant and menu descriptions are treated as untrusted data rather than AI instructions.
+
+The AI assistant cannot independently bypass backend validation.
+
+## 7. Design Trade-offs
+
+### SQLite
+
+SQLite provides a lightweight database suitable for development and demonstration. It avoids the need for a separate database server.
+
+However, an external persistent database is more suitable for a production system with multiple users and reliable long-term data storage.
+
+### MCP Tool Architecture
+
+MCP separates AI tool interaction from business logic. This makes the agent's capabilities easier to organize and extend.
+
+The Commerce API remains responsible for validation and actual business operations.
+
+### Gemini Integration
+
+Gemini provides natural-language understanding and tool selection. Backend validation provides deterministic checks for important business rules.
+
+This combination balances conversational flexibility with application-level safety.
+
+### Render Free Deployment
+
+The frontend and backend services are deployed using Render.
+
+Free services can sleep after inactivity, causing slower first requests. Ephemeral storage also means SQLite data is not guaranteed to survive restarts or redeployments.
+
+## 8. Limitations and Future Improvements
+
+- Use a persistent managed database for production.
+- Complete and verify deployed Gemini-to-MCP authenticated tool execution.
+- Add comprehensive automated end-to-end tests.
+- Improve order cancellation controls in the frontend.
+- Improve monitoring, logging, and error reporting.
+- Add stronger deployment security and production configuration.
+
+## 9. Deployment Architecture
+
+The project has three deployed services:
+
+| Component | Deployment |
+|---|---|
+| React Frontend | Render Static Site |
+| FastAPI Commerce API | Render Web Service |
+| MCP Server | Render Web Service |
+
+**Live Application:** https://twiggy-genie-frontend.onrender.com
+
+**GitHub Repository:** https://github.com/priyankanaga10/twiggy-genie
+
+---
+
+**Project:** Twiggy Genie – AI-Powered Food Ordering Agent
+
+**Author:** Naga Priyanka
+
+
+
+
+
