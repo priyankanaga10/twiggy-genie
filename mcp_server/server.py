@@ -1,5 +1,6 @@
 import os
 from typing import Optional
+from urllib.parse import urlsplit
 
 import httpx
 from mcp.server.auth.provider import AccessToken
@@ -9,6 +10,11 @@ from mcp.server.mcpserver.context import Context
 
 BACKEND_URL = os.getenv("BACKEND_URL", "http://127.0.0.1:8000")
 MCP_URL = os.getenv("MCP_URL", "http://127.0.0.1:8001/mcp")
+_mcp_origin = urlsplit(MCP_URL)
+MCP_ISSUER_URL = os.getenv(
+    "MCP_ISSUER_URL",
+    f"{_mcp_origin.scheme}://{_mcp_origin.netloc}",
+)
 
 
 class TwiggyTokenVerifier:
@@ -25,7 +31,7 @@ mcp = MCPServer(
     "Twiggy Genie",
     token_verifier=verifier,
     auth=AuthSettings(
-        issuer_url="http://127.0.0.1:8001",
+        issuer_url=MCP_ISSUER_URL,
         resource_server_url=MCP_URL,
         validate_token_resource=False,
         required_scopes=["twiggy"],
@@ -123,7 +129,7 @@ if __name__ == "__main__":
     mcp.run(
         transport="streamable-http",
         host="0.0.0.0",
-        port=8001,
+        port=int(os.getenv("PORT", "8001")),
         stateless_http=True,
         streamable_http_path="/mcp",
     )
