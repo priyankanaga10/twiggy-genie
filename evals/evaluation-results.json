@@ -1,0 +1,11 @@
+{
+  "total_test_cases": 26,
+  "successful_tasks": 26,
+  "failed_tasks": 0,
+  "task_success_rate": 1.0,
+  "constraint_violations": 0,
+  "average_tool_calls": 2,
+  "average_latency": 0.11492956537627973,
+  "estimated_llm_cost": "Not measured",
+  "failures": []
+}
