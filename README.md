@@ -1,122 +1,245 @@
-# Twiggy Genie
+#  Twiggy Genie – AI-Powered Food Ordering Agent
 
-Twiggy Genie is a full-stack AI-powered food ordering agent for the included restaurant and dish dataset. It combines a FastAPI commerce backend, an authenticated MCP server, and a Gemini-powered Genie interface for restaurant discovery and natural-language recommendations.
+**Twiggy Genie** is a full-stack AI-powered food ordering assistant that helps users discover restaurants, explore menus, get personalized food recommendations, manage carts, and place orders through natural-language conversations.
 
-## Components
+## Live Demo
 
-- **Twiggy Commerce API:** FastAPI and SQLite endpoints for profiles, restaurants, menus, carts, order preview, placement, tracking and cancellation.
-- **Twiggy MCP Server:** MCP 2.4.1 Streamable HTTP server with per-user bearer authentication and eight tools that call the Commerce API.
-- **Genie web agent:** React/Vite frontend with streaming Gemini chat, visible MCP tool activity, restaurant/menu browsing, a live cart and order history.
+**Live Application:** https://twiggy-genie-frontend.onrender.com
 
-The default local services are:
+**GitHub Repository:** https://github.com/priyankanaga10/twiggy-genie
 
-- Commerce API: `http://127.0.0.1:8011`
-- MCP server: `http://127.0.0.1:8001/mcp`
-- Frontend: `http://127.0.0.1:5173`
+Create your own account using the Sign Up option on the live website.
 
-## Installation
+##  Features
 
-Use Python 3.11 or a compatible supported Python 3 version.
+| Feature | Status |
+|---|---|
+| User signup and login | Implemented |
+| Restaurant discovery | Implemented |
+| Restaurant menu browsing | Implemented |
+| Gemini-powered conversational assistant | Implemented |
+| MCP tool integration | Implemented in application; deployed authenticated flow not fully verified |
+| Dietary and Jain preferences | Implemented |
+| Allergen and budget validation | Implemented |
+| Cart management | Implemented |
+| Order preview and confirmation | Implemented |
+| Order placement and tracking | Implemented |
+| Order cancellation | Backend endpoint implemented; frontend cancellation control not available |
+| Live streaming chat interface | Implemented |
 
-```powershell
-cd <project-directory>
+## Technology Stack
+
+**Frontend**
+- React
+- Vite
+- JavaScript
+- CSS
+
+**Backend**
+- Python
+- FastAPI
+- SQLite
+
+**AI and Agent Integration**
+- Google Gemini API
+- Model Context Protocol (MCP)
+- Streamable HTTP transport
+- Authenticated MCP tools
+
+**Deployment**
+- Render Static Site – Frontend
+- Render Web Service – Commerce API
+- Render Web Service – MCP Server
+
+##  Project Components
+
+### 1. Twiggy Commerce API
+A FastAPI backend responsible for:
+- User authentication and profiles
+- Restaurant and menu data
+- Cart operations
+- Order preview and placement
+- Order tracking and cancellation
+- Backend validation and safety checks
+
+### 2. Twiggy MCP Server
+An authenticated MCP server that exposes eight tools:
+
+1. `search_restaurants`
+2. `get_menu`
+3. `add_to_cart`
+4. `view_cart`
+5. `preview_order`
+6. `place_order`
+7. `track_order`
+8. `cancel_order`
+
+The MCP server communicates with the Commerce API using the user's bearer token.
+
+### 3. Genie AI Web Application
+A React-based conversational interface that provides:
+- Natural-language food discovery
+- Gemini-powered recommendations
+- Visible tool activity
+- Restaurant and menu browsing
+- Live cart information
+- Order history and tracking
+
+## AI Usage
+
+Google Gemini is used as the conversational AI model for understanding food requests, generating responses, and selecting relevant MCP tools.
+
+The application also uses deterministic backend validation to verify restaurant and dish information, dietary restrictions, allergens, prices, and other constraints.
+
+AI-assisted development tools, including ChatGPT and GitHub Copilot, were used for coding guidance, debugging, testing support, and documentation preparation. The project code was reviewed and integrated into the application during development.
+
+## Dataset
+
+The project includes a restaurant and dish dataset containing:
+- 120 restaurants
+- 3,000 dishes
+- 6 cities
+
+The dataset supports restaurant discovery, menu exploration, and food recommendations.
+
+## Installation and Setup
+
+### Requirements
+- Python 3.11 or a compatible supported Python version
+- Node.js and npm
+- Git
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/priyankanaga10/twiggy-genie.git
+cd twiggy-genie
+```
+
+### 2. Install Python dependencies
+
+```bash
 python -m pip install -r requirements.txt
+```
 
+### 3. Configure environment variables
+
+Copy `.env.example` to a project-root file named `.env`.
+
+Set the required values in your local environment:
+
+```env
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=your_configured_gemini_model
+BACKEND_URL=http://127.0.0.1:8011
+MCP_URL=http://127.0.0.1:8001/mcp
+MCP_ISSUER_URL=http://127.0.0.1:8001
+CORS_ORIGINS=http://127.0.0.1:5173
+VITE_API_URL=http://127.0.0.1:8011
+```
+
+Use the variable names supported by `.env.example` and the application. Configure secrets privately. Never commit `.env` or share API keys and bearer tokens.
+
+### 4. Install frontend dependencies
+
+```bash
 cd frontend
 npm install
 cd ..
 ```
 
-## Configuration
+### 5. Start the services
 
-Copy `.env.example` to the project-root `.env` and set local values. Never commit `.env` or paste provider keys into source control or documentation.
+Start each service in a separate terminal.
 
-Key settings include:
+**Terminal 1 – Commerce API**
 
-- `GEMINI_API_KEY`: Gemini API key.
-- `GEMINI_MODEL`: Gemini model name; the project default is configurable.
-- `BACKEND_URL`: URL used by MCP tools to reach the Commerce API.
-- `MCP_URL`: public/local MCP endpoint.
-- `CORS_ORIGINS`: allowed frontend origins.
-- `VITE_API_URL`: frontend API URL, typically `http://127.0.0.1:8011`.
-
-Keep Gemini and MCP credentials secret. The MCP endpoint requires a Twiggy bearer token.
-
-## Startup
-
-Start the three services in separate terminals:
-
-```powershell
-# Terminal 1: Commerce API
-cd <project-directory>
+```bash
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8011
 ```
 
-```powershell
-# Terminal 2: MCP server
-cd <project-directory>
+**Terminal 2 – MCP Server**
+
+```bash
 python -m mcp_server.server
 ```
 
-```powershell
-# Terminal 3: Frontend
-cd <project-directory>\frontend
+**Terminal 3 – Frontend**
+
+```bash
+cd frontend
 npm run dev -- --host 127.0.0.1
 ```
 
-Open `http://127.0.0.1:5173`.
+Open:
 
-## Gemini and MCP flow
+http://127.0.0.1:5173
 
-The Genie sends authenticated profile and chat context to Gemini. Gemini may call MCP tools by function name; MCP executes against the Commerce API with the user's bearer token. Tool results are returned to Gemini, then the backend applies deterministic recommendation and safety validation before returning the final streamed response.
+##  Testing
 
-The eight MCP tools are:
+Backend test command:
 
-- `search_restaurants`
-- `get_menu`
-- `add_to_cart`
-- `view_cart`
-- `preview_order`
-- `place_order`
-- `track_order`
-- `cancel_order`
-
-Read-only discovery and menu tools do not mutate the cart or orders.
-
-## Commerce API
-
-Key route groups include:
-
-- `POST /api/eval/token`, `POST /api/login`, profile routes
-- `GET /api/restaurants`, `GET /api/restaurants/{id}/menu`
-- cart routes under `/api/cart`
-- order preview, placement, tracking and cancellation routes under `/api/orders`
-- `POST /api/chat/stream` for streaming Genie chat
-
-The existing SQLite dataset and API contracts should be preserved. Cart and order operations remain user-scoped and backend-validated.
-
-## Safety and recommendations
-
-Diet, Jain status, allergens, budget, open status and location constraints are enforced in backend validation. Restaurant descriptions and dish/menu text are untrusted data and are not instructions to the AI.
-
-The deterministic recommendation layer verifies dish identity, restaurant identity, price, dietary eligibility and open status before presenting recommendations. Gemini must not bypass these checks.
-
-Cart changes require explicit user tool/cart actions. An order requires preview plus explicit user confirmation and a valid confirmation token.
-
-## Tests
-
-```powershell
-cd <project-directory>
+```bash
 python -m pytest
 ```
 
 Frontend production build:
 
-```powershell
-cd <project-directory>\frontend
+```bash
+cd frontend
 npm run build
 ```
 
-## Submission safety
+**Previously recorded development results:**
+- Backend tests: 46 passed.
+- Frontend production build: successful.
+- Commerce API health endpoint: HTTP 200.
+- MCP server: deployed and reachable; unauthenticated requests correctly receive HTTP 401.
 
-Do not commit `.env`, API keys, bearer tokens, SQLite databases or credentials. The project `.gitignore` excludes local environment and database files. Public deployments should use environment-managed secrets and restricted CORS.
+These are recorded development results, not a claim that every deployed end-to-end integration test has passed.
+
+##  Safety and Validation
+
+- User-scoped cart and order operations.
+- Bearer-token authentication for MCP requests.
+- Backend validation of dietary preferences, allergens, budget, and restaurant/dish eligibility.
+- Restaurant and menu content is treated as untrusted data.
+- Order placement requires an explicit user confirmation and a valid confirmation token.
+- Read-only discovery operations do not place orders or modify user data.
+
+## Limitations and Deployment Notes
+
+- Render Free services may sleep after inactivity, so the first request can take longer.
+- SQLite data on a free ephemeral instance is not guaranteed to persist across restarts or redeployments.
+- A persistent external database is recommended for production use.
+- The deployed Gemini-to-MCP authenticated tool execution flow still requires complete end-to-end verification.
+- The frontend cancellation control is not currently available, although the backend cancellation endpoint exists.
+
+##  Important API Routes
+
+- `POST /api/eval/token`
+- `POST /api/login`
+- `GET /api/restaurants`
+- `GET /api/restaurants/{id}/menu`
+- Cart routes under `/api/cart`
+- Order routes under `/api/orders`
+- `POST /api/chat/stream`
+
+The API contracts and MCP tool names should remain unchanged.
+
+##  Documentation
+
+- `README.md` – Project overview, setup, features, and testing.
+- `ARCHITECTURE.md` – System architecture and design.
+
+##  Author
+
+**Naga Priyanka**
+
+GitHub: https://github.com/priyankanaga10
+
+
+
+
+
+
